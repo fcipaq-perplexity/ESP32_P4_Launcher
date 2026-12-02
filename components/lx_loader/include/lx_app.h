@@ -41,6 +41,10 @@ typedef struct {
 
 esp_err_t lx_app_init(lx_app_log_sink_t log_sink, lx_app_exit_cb_t exit_cb);
 
+/* First thing at boot: takes the P4's slow low-power RAM out of the heap, so no internal
+ * allocation can land there; apps get it only with PAPP_MEM_LPRAM (lx_lpram.c). */
+void lx_lpram_claim(void);
+
 /* Load and start an app. Returns when the app is running (or failed to load,
  * with a human-readable reason in err). argv[0] is set to path. */
 esp_err_t lx_app_launch(const char *path, int argc, const char *const *argv,
@@ -53,6 +57,12 @@ esp_err_t lx_app_stop(uint32_t grace_ms);
  * opens. False when it can't come up (the app is in a launcher screen, or never
  * presented since the last request): then the caller stops the app. */
 bool lx_app_overlay_request(void);
+
+/* A codec module (a PAPP image of the launcher's own, run on the app's threads): loaded, relocated and its
+ * imports resolved; the caller runs entry. Unload it after the app's threads are gone. */
+typedef struct lx_module lx_module_t;
+esp_err_t lx_module_load(const char *path, lx_module_t **out, papp_start_fn_t *entry, char *err, size_t err_len);
+void      lx_module_unload(lx_module_t *m);
 
 lx_app_state_t lx_app_state(void);
 const char    *lx_app_path(void);          /* "" when idle */
